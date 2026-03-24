@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Review — Viernes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:     #07090f;
+  --bg2:    #0d1018;
+  --bg3:    #131620;
+  --border: #1a1f2e;
+  --border2:#252d40;
+  --gold:   #e8a020;
+  --goldim: rgba(232,160,32,0.12);
+  --green:  #10c474;
+  --red:    #f04545;
+  --text:   #ddd8cc;
+  --text2:  #8a8e9a;
+  --text3:  #3e4253;
+  --r:      8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* subtle grid bg */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(30,35,50,0.35) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(30,35,50,0.35) 1px,transparent 1px);
+  background-size:52px 52px;pointer-events:none;z-index:0;
+}
+body>*{position:relative;z-index:1}
+
+/* ── header ─────────────────────────────── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;border-bottom:1px solid var(--border);
+  background:rgba(7,9,15,0.9);backdrop-filter:blur(10px);
+  position:sticky;top:0;z-index:100;
+}
+.logo{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;
+  color:var(--gold);background:var(--goldim);border:1px solid rgba(232,160,32,.25);
+  border-radius:4px;padding:3px 9px;text-transform:uppercase}
+.h-title{font-size:14px;font-weight:600;letter-spacing:.06em;margin-left:14px}
+.week-badge{font-family:'DM Mono',monospace;font-size:11px;color:var(--text2);
+  background:var(--bg3);border:1px solid var(--border2);border-radius:4px;
+  padding:4px 10px;margin-left:10px}
+.h-right{display:flex;align-items:center;gap:8px}
+#save-status{font-family:'DM Mono',monospace;font-size:11px;color:var(--green);min-width:80px;text-align:right}
+
+/* ── buttons ─────────────────────────────── */
+.btn{font-family:'Syne',sans-serif;font-size:12px;font-weight:600;
+  letter-spacing:.05em;padding:7px 14px;border-radius:var(--r);
+  border:none;cursor:pointer;transition:all .15s;display:inline-flex;
+  align-items:center;gap:6px;white-space:nowrap}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-primary{background:var(--gold);color:#07090f}
+.btn-primary:hover{background:#f0b030;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+.btn-save{background:var(--bg3);color:var(--text);border:1px solid var(--border2)}
+.btn-save:hover{border-color:var(--gold);color:var(--gold)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid rgba(240,70,70,.2);
+  font-size:11px;padding:3px 7px}
+.btn-danger:hover{background:rgba(240,70,70,.08)}
+.btn-add{background:transparent;color:var(--text3);border:1px dashed var(--border2);
+  width:100%;justify-content:center;margin-top:6px;font-size:12px}
+.btn-add:hover{border-color:var(--text2);color:var(--text2)}
+.btn-prices{background:rgba(16,196,116,.1);color:var(--green);border:1px solid rgba(16,196,116,.25)}
+.btn-prices:hover{background:rgba(16,196,116,.18);border-color:rgba(16,196,116,.5)}
+.btn-prices:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+/* price cell states */
+.pr-cell{text-align:right;padding:4px 7px;white-space:nowrap;font-family:'DM Mono',monospace;font-size:12px}
+.pr-loading{color:var(--text3);animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.pr-ok{color:var(--green)}
+.pr-err{color:var(--red)}
+.pr-stale{color:var(--text)}
+/* last-updated badge */
+#price-timestamp{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);
+  background:var(--bg3);border:1px solid var(--border);border-radius:4px;
+  padding:3px 8px;margin-left:6px;display:none}
+.btn-sm{font-size:11px;padding:5px 10px}
+
+/* ── alert bar ───────────────────────────── */
+.alert-bar{background:rgba(232,160,32,.07);border-bottom:1px solid rgba(232,160,32,.2);
+  padding:9px 28px;font-size:12px;color:var(--gold);display:flex;align-items:center;gap:10px}
+.alert-bar.hidden{display:none}
+.alert-bar a{color:var(--gold);cursor:pointer;text-decoration:underline}
+
+/* ── layout ──────────────────────────────── */
+.main{display:grid;grid-template-columns:1fr 1.45fr;min-height:calc(100vh - 57px)}
+.panel{padding:22px 24px;display:flex;flex-direction:column;gap:18px}
+.panel-left{border-right:1px solid var(--border)}
+
+/* ── section labels ──────────────────────── */
+.slabel{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--text3);margin-bottom:9px}
+
+/* ── portfolio table ─────────────────────── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-family:'DM Mono',monospace;font-size:12px}
+th{text-align:left;padding:5px 7px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text3);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:3px 3px;border-bottom:1px solid rgba(26,31,46,.7);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr.data-row:hover td{background:rgba(255,255,255,.018)}
+.cin{background:transparent;border:none;color:var(--text);font-family:'DM Mono',monospace;
+  font-size:12px;width:100%;padding:4px 5px;border-radius:4px;transition:background .1s}
+.cin:focus{outline:none;background:var(--bg3);border:1px solid var(--border2)}
+.cin.tk{color:var(--gold);font-weight:500;text-transform:uppercase;width:68px}
+.cin.cl{width:118px;font-size:11px}
+.cin.nu{width:72px;text-align:right}
+.cin.pr{width:82px;text-align:right}
+.cv{text-align:right;padding:4px 7px;white-space:nowrap;color:var(--text)}
+.cp{text-align:right;padding:4px 7px;white-space:nowrap;color:var(--text2)}
+.total-row td{border-top:1px solid var(--border2);padding-top:8px;font-weight:500;color:var(--text)}
+
+/* ── delta badges ────────────────────────── */
+.delta{font-family:'DM Mono',monospace;font-size:11px;padding:2px 5px;
+  border-radius:3px;white-space:nowrap}
+.dpos{color:var(--green);background:rgba(16,196,116,.1)}
+.dneg{color:var(--red);background:rgba(240,70,70,.1)}
+.dneu{color:var(--text3)}
+
+/* ── notes ───────────────────────────────── */
+.notes-area{width:100%;min-height:88px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r);color:var(--text);font-family:'DM Mono',monospace;font-size:12px;
+  padding:10px 12px;resize:vertical;line-height:1.65;transition:border-color .15s}
+.notes-area:focus{outline:none;border-color:var(--border2)}
+.notes-area::placeholder{color:var(--text3)}
+
+/* ── stat cards ──────────────────────────── */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.stat-lbl{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.stat-val{font-family:'DM Mono',monospace;font-size:19px;font-weight:400;color:var(--text)}
+.stat-sub{font-family:'DM Mono',monospace;font-size:11px;margin-top:3px}
+
+/* ── charts ──────────────────────────────── */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+.chart-title{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+
+/* ── analysis box ────────────────────────── */
+.analysis-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px;flex:1;min-height:280px}
+.ana-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:200px;gap:8px;color:var(--text3);font-size:13px;text-align:center}
+.ana-content h2,.ana-content h3{font-family:'Syne',sans-serif;color:var(--gold);
+  margin:14px 0 6px;font-size:13px;font-weight:600;letter-spacing:.05em}
+.ana-content p{font-size:13px;line-height:1.8;color:var(--text);margin-bottom:9px}
+.ana-content strong{color:var(--text);font-weight:600}
+.ana-content code{font-family:'DM Mono',monospace;background:var(--bg3);padding:1px 5px;
+  border-radius:3px;font-size:11px;color:var(--gold)}
+.ana-content ul,.ana-content ol{margin:5px 0 9px 16px}
+.ana-content li{font-size:13px;line-height:1.75;color:var(--text);margin-bottom:3px}
+.ana-content hr{border:none;border-top:1px solid var(--border);margin:12px 0}
+.ana-content blockquote{border-left:2px solid var(--gold);padding-left:10px;
+  color:var(--text2);font-size:12px;margin:8px 0}
+
+/* ── loading dots ────────────────────────── */
+.dots{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+.dots span{width:5px;height:5px;background:var(--gold);border-radius:50%;
+  animation:bup 1s ease-in-out infinite}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes bup{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-5px);opacity:1}}
+
+/* ── target bars ─────────────────────────── */
+.tbar-row{display:flex;align-items:center;gap:7px;font-family:'DM Mono',monospace;font-size:11px}
+.tbar-track{flex:1;height:4px;background:var(--bg3);border-radius:2px;position:relative;overflow:visible}
+.tbar-fill{height:4px;border-radius:2px;transition:width .4s;background:#378ADD;position:absolute;top:0;left:0}
+.tbar-marker{width:2px;height:8px;background:var(--gold);position:absolute;top:-2px;border-radius:1px;opacity:.75}
+
+/* ── history ─────────────────────────────── */
+.history-section{padding:20px 28px;border-top:1px solid var(--border)}
+.history-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:9px;margin-top:10px}
+.hcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);
+  padding:11px 13px;cursor:pointer;transition:border-color .15s}
+.hcard:hover{border-color:var(--border2)}
+.hcard.active{border-color:var(--gold)}
+.hcard-date{font-family:'DM Mono',monospace;font-size:10px;color:var(--text2);margin-bottom:3px}
+.hcard-total{font-family:'DM Mono',monospace;font-size:15px;color:var(--text)}
+.hcard-delta{font-family:'DM Mono',monospace;font-size:11px;margin-top:2px}
+.hcard-tag{font-family:'DM Mono',monospace;font-size:9px;color:var(--gold);
+  margin-top:4px;letter-spacing:.08em}
+
+/* ── modal ───────────────────────────────── */
+.modal-ov{position:fixed;inset:0;background:rgba(5,7,12,.88);backdrop-filter:blur(5px);
+  z-index:300;display:flex;align-items:center;justify-content:center}
+.modal-ov.hidden{display:none}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;
+  padding:26px;width:420px;max-width:92vw}
+.modal h2{font-size:15px;font-weight:600;margin-bottom:7px}
+.modal p{font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.65}
+.modal-inp{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);
+  color:var(--text);font-family:'DM Mono',monospace;font-size:12px;padding:10px 12px;
+  margin-bottom:10px;letter-spacing:.05em}
+.modal-inp:focus{outline:none;border-color:var(--gold)}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+
+/* ── responsive ──────────────────────────── */
+@media(max-width:900px){
+  .main{grid-template-columns:1fr}
+  .panel-left{border-right:none;border-bottom:1px solid var(--border)}
+  .stat-row{grid-template-columns:1fr 1fr}
+  .chart-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- API Key Modal -->
+<div class="modal-ov hidden" id="modal-apikey">
+  <div class="modal">
+    <h2>🔑 Anthropic API Key</h2>
+    <p>Para generar el análisis semanal necesitas una API key de Anthropic.<br>
+    Se almacena <strong>solo en tu computador</strong> (IndexedDB local) — nunca sale de tu navegador.</p>
+    <input type="password" class="modal-inp" id="inp-apikey" placeholder="sk-ant-api03-…" autocomplete="off" spellcheck="false">
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px">
+      Obtén tu key: <a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:var(--gold)">console.anthropic.com</a> · Claude Opus 4 recomendado
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeApiModal()">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="saveApiKey()">Guardar key</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div style="display:flex;align-items:center">
+    <span class="logo">▣ WR</span>
+    <span class="h-title">Portfolio Review</span>
+    <span class="week-badge" id="week-badge">—</span>
+  </div>
+  <div class="h-right">
+    <span id="save-status"></span>
+    <span id="price-timestamp"></span>
+    <button class="btn btn-ghost btn-sm" onclick="openApiModal()">⚙ API Key</button>
+    <button class="btn btn-prices btn-sm" id="btn-prices" onclick="fetchPrices()">↻ Actualizar precios</button>
+    <button class="btn btn-save btn-sm" onclick="saveSnapshot()">💾 Guardar semana</button>
+    <button class="btn btn-primary btn-sm" id="btn-analyze" onclick="generateAnalysis()">✦ Analizar</button>
+  </div>
+</header>
+
+<!-- Alert -->
+<div class="alert-bar" id="alert-apikey">
+  ⚠ Sin API key — <a onclick="openApiModal()">configura tu Anthropic API key</a> para habilitar el análisis con Claude.
+</div>
+
+<!-- MAIN GRID -->
+<div class="main">
+
+  <!-- ── LEFT PANEL ───────────────────────── -->
+  <div class="panel panel-left">
+
+    <!-- Portfolio table -->
+    <div>
+      <div class="slabel">Portafolio — edita solo las unidades · precios se actualizan automáticamente</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticker</th><th>Clase</th>
+              <th style="text-align:right">Units</th>
+              <th style="text-align:right">Precio $</th>
+              <th style="text-align:right">Valor $</th>
+              <th style="text-align:right">%</th>
+              <th style="text-align:right">Δ sem</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ptbody"></tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td colspan="4" style="font-family:'DM Mono',monospace;font-size:10px;
+                letter-spacing:.1em;text-transform:uppercase;color:var(--text3)">TOTAL</td>
+              <td class="cv" id="tot-val">—</td>
+              <td class="cp">100%</td>
+              <td></td><td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <button class="btn btn-add" onclick="addRow()">+ Agregar activo</button>
+    </div>
+
+    <!-- Targets -->
+    <div>
+      <div class="slabel">Targets de asignación — edita el % objetivo</div>
+      <div id="targets-list" style="display:flex;flex-direction:column;gap:7px"></div>
+    </div>
+
+    <!-- Notes -->
+    <div>
+      <div class="slabel">Notas para Claude esta semana</div>
+      <textarea class="notes-area" id="notes"
+        placeholder="Describe los cambios que hiciste, nuevos targets, dudas específicas…
+
+Ej: Vendí KHC ($328) esta semana. ¿Tiene sentido reducir BTC al 8%? Quiero elevar BND al 13%."></textarea>
+    </div>
+
+  </div>
+
+  <!-- ── RIGHT PANEL ──────────────────────── -->
+  <div class="panel">
+
+    <!-- Stats -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-lbl">Valor total</div>
+        <div class="stat-val" id="s-total">—</div>
+        <div class="stat-sub" id="s-delta" style="color:var(--text3)">vs semana anterior</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Renta variable</div>
+        <div class="stat-val" id="s-equity">—</div>
+        <div class="stat-sub" id="s-equity-p" style="color:var(--text3)">del portafolio</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Cobertura</div>
+        <div class="stat-val" id="s-cover">—</div>
+        <div class="stat-sub" style="color:var(--text3)">Bonos + Oro + Cripto</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">Distribución por clase</div>
+        <div style="position:relative;height:155px"><canvas id="c-donut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Actual vs target</div>
+        <div style="position:relative;height:155px"><canvas id="c-bar"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Analysis -->
+    <div style="display:flex;flex-direction:column;gap:8px;flex:1">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div class="slabel" style="margin-bottom:0">Análisis semanal — Claude</div>
+        <div id="ana-meta" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3)"></div>
+      </div>
+      <div class="analysis-box" id="analysis-box">
+        <div class="ana-empty">
+          <div style="font-size:28px;opacity:.12">✦</div>
+          <div>↻ Actualiza precios → edita unidades → añade notas → <strong style="color:var(--text2)">Analizar</strong></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:3px">El análisis aparecerá aquí cada viernes</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="history-section">
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <div class="slabel" style="margin-bottom:0">Historial de semanas guardadas</div>
+    <button class="btn btn-ghost btn-sm" onclick="clearHistory()"
+      style="font-size:10px;color:var(--text3);padding:4px 8px">Borrar historial</button>
+  </div>
+  <div class="history-grid" id="history-grid">
+    <div style="color:var(--text3);font-family:'DM Mono',monospace;font-size:12px;padding:8px 0">
+      Aún no hay semanas guardadas.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════════════════ -->
+<script>
+// ─────────────────────────────────────────
+// DATOS INICIALES (tu portafolio actual)
+// Actualiza los precios cada viernes
+// ─────────────────────────────────────────
+const DEFAULT_PORTFOLIO = [
+  {ticker:'VOO',    clase:'Large-Cap Blend (core)',    units:13.8757,  price:604.61},
+  {ticker:'VXUS',   clase:'Diversificado ex-USA',      units:66.0045,  price:76.44},
+  {ticker:'BND',    clase:'Bonos agregados',            units:21.3216,  price:73.65},
+  {ticker:'IEI',    clase:'Bonos Tesoro intermedios',  units:5.6725,   price:118.57},
+  {ticker:'IAU',    clase:'Oro físico (cobertura)',     units:12.6061,  price:86.85},
+  {ticker:'IJS',    clase:'Small-Cap Value',            units:10.392,   price:115.27},
+  {ticker:'BRK.B',  clase:'Holding diversificado',     units:1.0648,   price:480.29},
+  {ticker:'NVDA',   clase:'Semiconductores / IA',      units:2.7399,   price:177.98},
+  {ticker:'KHC',    clase:'Consumo defensivo',          units:15,       price:21.89},
+  {ticker:'FISV',   clase:'Fintech / Pagos digitales', units:7,        price:56.89},
+  {ticker:'NVO',    clase:'Farmacéutica GLP-1',         units:15,       price:36.58},
+  {ticker:'BTCUSD', clase:'Bitcoin',                   units:0.0378,   price:69509.80},
+  {ticker:'ETHUSD', clase:'Ethereum',                  units:0.05131,  price:2117.75},
+  {ticker:'XRPUSD', clase:'XRP pagos cross-border',    units:150.24063,price:1.44},
+];
+
+// Targets por grupo (puedes editarlos en la UI)
+const DEFAULT_TARGETS = [
+  {grupo:'EE.UU. Core',   pct:33},
+  {grupo:'Internacional', pct:23},
+  {grupo:'Bonos',         pct:13},
+  {grupo:'Oro',           pct:6},
+  {grupo:'Small Cap',     pct:5},
+  {grupo:'Acciones ind.', pct:8},
+  {grupo:'Cripto',        pct:8},
+  {grupo:'Liquidez',      pct:2},
+];
+
+// ─────────────────────────────────────────
+// ESTADO
+// ─────────────────────────────────────────
+let portfolio   = DEFAULT_PORTFOLIO.map(r=>({...r}));
+let targets     = DEFAULT_TARGETS.map(t=>({...t}));
+let prevSnap    = null;
+let lastAnalysis= '';
+let donutCh     = null;
+let barCh       = null;
+// price fetch state: { TICKER: 'ok'|'loading'|'error'|'stale' }
+let priceStatus = {};
+
+// ─────────────────────────────────────────
+// INDEXEDDB  (persiste entre sesiones)
+// ─────────────────────────────────────────
+let DB;
+const DB_NAME='portfolio_wfr_v1', DB_VER=1, STORE='snapshots', CONF='config';
+
+function initDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open(DB_NAME,DB_VER);
+    req.onupgradeneeded=e=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE,{keyPath:'dateKey'});
+      if(!d.objectStoreNames.contains(CONF))  d.createObjectStore(CONF, {keyPath:'k'});
+    };
+    req.onsuccess=e=>{DB=e.target.result;res()};
+    req.onerror=e=>rej(e);
+  });
+}
+function dbPut(store,val){
+  return new Promise((res,rej)=>{
+    const tx=DB.transaction(store,'readwrite');
+    tx.objectStore(store).put(val);
+    tx.oncomplete=res; tx.onerror=rej;
+  });
+}
+function dbGet(store,key){
+  return new Promise((res,rej)=>{
+    const req=DB.transaction(store,'readonly').objectStore(store).get(key);
+    req.onsuccess=()=>res(req.result); req.onerror=rej;
+  });
+}
+function dbGetAll(store){
+  return new Promise((res,rej)=>{
+    const req=DB.transaction(store,'readonly').objectStore(store).getAll();
+    req.onsuccess=()=>res(req.result||[]); req.onerror=rej;
+  });
+}
+function dbClearStore(store){
+  return new Promise((res,rej)=>{
+    const tx=DB.transaction(store,'readwrite');
+    tx.objectStore(store).clear();
+    tx.oncomplete=res; tx.onerror=rej;
+  });
+}
+
+// API key stored in IndexedDB (more secure than localStorage)
+async function getApiKey(){const r=await dbGet(CONF,'apikey'); return r?.v||'';}
+async function setApiKey(v){await dbPut(CONF,{k:'apikey',v});}
+
+// ─────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────
+function calc(rows){
+  const w=rows.map(r=>({...r,value:(+r.units||0)*(+r.price||0)}));
+  const tot=w.reduce((s,r)=>s+r.value,0);
+  return w.map(r=>({...r,pct:tot>0?(r.value/tot)*100:0}));
+}
+function total(rows){return rows.reduce((s,r)=>s+(+r.units||0)*(+r.price||0),0);}
+function fmt(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtK(n){return n>=1000?'$'+(n/1000).toFixed(1)+'K':fmt(n);}
+function weekNum(d){
+  const s=new Date(d.getFullYear(),0,1);
+  return Math.ceil(((d-s)/86400000+s.getDay()+1)/7);
+}
+
+// ─────────────────────────────────────────
+// GRUPO CLASIFICADOR
+// ─────────────────────────────────────────
+function classify(ticker){
+  const t=ticker.toUpperCase();
+  if(t==='VOO') return 'EE.UU. Core';
+  if(t==='VXUS') return 'Internacional';
+  if(t==='IJS') return 'Small Cap';
+  if(t==='BND'||t==='IEI') return 'Bonos';
+  if(t==='IAU') return 'Oro';
+  if(['BTCUSD','ETHUSD','XRPUSD'].includes(t)) return 'Cripto';
+  return 'Acciones ind.';
+}
+function groupPortfolio(computed){
+  const g={};
+  DEFAULT_TARGETS.forEach(t=>g[t.grupo]=0);
+  computed.forEach(r=>{const k=classify(r.ticker);if(g[k]!=null)g[k]+=r.pct;else g[k]=r.pct;});
+  return g;
+}
+
+// ─────────────────────────────────────────
+// RENDER TABLE
+// ─────────────────────────────────────────
+function renderTable(){
+  const comp=calc(portfolio);
+  const tot=comp.reduce((s,r)=>s+r.value,0);
+  const tbody=document.getElementById('ptbody');
+  tbody.innerHTML='';
+
+  comp.forEach((row,idx)=>{
+    // Week-over-week delta
+    let deltaHtml='';
+    if(prevSnap){
+      const pr=prevSnap.portfolio.find(p=>p.ticker===row.ticker);
+      if(pr){
+        const pv=(+pr.units||0)*(+pr.price||0);
+        if(pv>0){
+          const d=((row.value-pv)/pv)*100;
+          const cls=d>0?'dpos':d<0?'dneg':'dneu';
+          deltaHtml=`<span class="delta ${cls}">${d>0?'+':''}${d.toFixed(1)}%</span>`;
+        }
+      }
+    }
+
+    // Price cell with status indicator
+    const ps = priceStatus[row.ticker] || 'stale';
+    let priceIndicator = '';
+    if(ps==='loading') priceIndicator = '<span class="pr-loading" style="font-size:9px;margin-left:3px">…</span>';
+    else if(ps==='ok')  priceIndicator = '<span class="pr-ok"  style="font-size:9px;margin-left:3px">✓</span>';
+    else if(ps==='error') priceIndicator = '<span class="pr-err" style="font-size:9px;margin-left:3px">!</span>';
+
+    const priceDisplay = (+row.price).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+    const tr=document.createElement('tr');
+    tr.className='data-row';
+    tr.innerHTML=`
+      <td><input class="cin tk" value="${row.ticker}" onchange="upRow(${idx},'ticker',this.value)"></td>
+      <td><input class="cin cl" value="${row.clase}"  onchange="upRow(${idx},'clase',this.value)"></td>
+      <td><input class="cin nu" type="number" step="any" value="${row.units}" onchange="upRow(${idx},'units',this.value)"></td>
+      <td class="pr-cell pr-${ps}" id="prcell-${row.ticker}">
+        ${priceDisplay}${priceIndicator}
+      </td>
+      <td class="cv">${fmt(row.value)}</td>
+      <td class="cp">${row.pct.toFixed(2)}%</td>
+      <td style="padding:2px 6px">${deltaHtml}</td>
+      <td style="padding:2px 4px"><button class="btn btn-danger" onclick="removeRow(${idx})">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('tot-val').textContent=fmt(tot);
+  updateStats(comp,tot);
+  renderCharts(comp);
+  renderTargets(comp);
+}
+
+function upRow(idx,field,val){portfolio[idx][field]=field==='ticker'?val.toUpperCase():val; renderTable();}
+function removeRow(idx){portfolio.splice(idx,1); renderTable();}
+function addRow(){
+  portfolio.push({ticker:'',clase:'',units:0,price:0});
+  renderTable();
+  const ins=document.querySelectorAll('.cin.tk');
+  ins[ins.length-1].focus();
+}
+
+// ─────────────────────────────────────────
+// STATS
+// ─────────────────────────────────────────
+function updateStats(comp,tot){
+  document.getElementById('s-total').textContent=fmtK(tot);
+
+  const eqT=['VOO','VXUS','IJS','BRK.B','NVDA','KHC','FISV','NVO'];
+  const eq=comp.filter(r=>eqT.includes(r.ticker.toUpperCase())).reduce((s,r)=>s+r.value,0);
+  document.getElementById('s-equity').textContent=fmtK(eq);
+  document.getElementById('s-equity-p').textContent=tot>0?(eq/tot*100).toFixed(1)+'% del portafolio':'—';
+
+  const cvT=['BND','IEI','IAU','BTCUSD','ETHUSD','XRPUSD'];
+  const cv=comp.filter(r=>cvT.includes(r.ticker.toUpperCase())).reduce((s,r)=>s+r.value,0);
+  document.getElementById('s-cover').textContent=fmtK(cv);
+
+  if(prevSnap&&prevSnap.total>0){
+    const d=((tot-prevSnap.total)/prevSnap.total)*100;
+    const clr=d>=0?'var(--green)':'var(--red)';
+    document.getElementById('s-delta').innerHTML=
+      `<span style="color:${clr}">${d>=0?'+':''}${d.toFixed(2)}%</span> vs semana anterior`;
+  }
+}
+
+// ─────────────────────────────────────────
+// CHARTS
+// ─────────────────────────────────────────
+const GROUP_COLORS={
+  'EE.UU. Core':'#378ADD','Internacional':'#1D9E75','Small Cap':'#97C459',
+  'Bonos':'#5DCAA5','Oro':'#E8A020','Acciones ind.':'#AFA9EC',
+  'Cripto':'#F04545','Liquidez':'#888780'
+};
+
+function renderCharts(comp){
+  const g=groupPortfolio(comp);
+  const gkeys=Object.keys(g).filter(k=>g[k]>0);
+  const colors=gkeys.map(k=>GROUP_COLORS[k]||'#888');
+
+  // DONUT
+  if(donutCh) donutCh.destroy();
+  donutCh=new Chart(document.getElementById('c-donut').getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:gkeys,
+      datasets:[{data:gkeys.map(k=>parseFloat(g[k].toFixed(1))),
+        backgroundColor:colors,borderWidth:1,borderColor:'#0d1018',hoverOffset:4}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed.toFixed(1)}%`}}}}
+  });
+
+  // BAR: actual vs target
+  const bkeys=DEFAULT_TARGETS.map(t=>t.grupo);
+  const shortLabels={'EE.UU. Core':'US','Internacional':'Intl','Small Cap':'SC',
+    'Bonos':'Bond','Oro':'Gold','Acciones ind.':'Acc','Cripto':'Cryp','Liquidez':'Cash'};
+  const act=bkeys.map(k=>parseFloat((g[k]||0).toFixed(1)));
+  const tgt=targets.map(t=>t.pct);
+
+  if(barCh) barCh.destroy();
+  barCh=new Chart(document.getElementById('c-bar').getContext('2d'),{
+    type:'bar',
+    data:{
+      labels:bkeys.map(k=>shortLabels[k]||k),
+      datasets:[
+        {label:'Actual',data:act,backgroundColor:'#378ADD',borderRadius:3,barPercentage:.42},
+        {label:'Target',data:tgt,backgroundColor:'rgba(232,160,32,.6)',borderRadius:3,barPercentage:.42}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y.toFixed(1)}%`}}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#3e4253',font:{size:9,family:'DM Mono'}}},
+        y:{min:0,max:42,grid:{color:'rgba(26,31,46,.9)'},
+          ticks:{color:'#3e4253',font:{size:9,family:'DM Mono'},callback:v=>v+'%'}}
+      }}
+  });
+}
+
+// ─────────────────────────────────────────
+// TARGET BARS
+// ─────────────────────────────────────────
+function renderTargets(compArg){
+  const comp=compArg||calc(portfolio);
+  const g=groupPortfolio(comp);
+  const el=document.getElementById('targets-list');
+  el.innerHTML='';
+
+  targets.forEach((t,i)=>{
+    const act=g[t.grupo]||0;
+    const diff=act-t.pct;
+    const dcls=diff>2?'dpos':diff<-2?'dneg':'dneu';
+    const fillW=Math.min(act/50*100,100);
+    const tgtW=Math.min(t.pct/50*100,100);
+
+    const row=document.createElement('div');
+    row.className='tbar-row';
+    row.innerHTML=`
+      <span style="width:82px;color:var(--text2);font-size:10px;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${t.grupo}">${t.grupo}</span>
+      <div class="tbar-track" style="flex:1">
+        <div class="tbar-fill" style="width:${fillW.toFixed(1)}%"></div>
+        <div class="tbar-marker" style="left:${tgtW.toFixed(1)}%"></div>
+        <div style="height:4px"></div>
+      </div>
+      <span style="width:32px;text-align:right;color:var(--text2)">${act.toFixed(1)}%</span>
+      <input type="number" value="${t.pct}" min="0" max="100" step="1" title="Target %"
+        style="width:34px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;
+               color:var(--text2);font-family:'DM Mono',monospace;font-size:11px;padding:2px 4px;text-align:center"
+        onchange="upTarget(${i},this.value)">
+      <span class="delta ${dcls}" style="width:38px;text-align:right">${diff>0?'+':''}${diff.toFixed(1)}%</span>
+    `;
+    el.appendChild(row);
+  });
+
+  // Legend
+  const leg=document.createElement('div');
+  leg.style.cssText='display:flex;gap:14px;margin-top:5px;font-family:"DM Mono",monospace;font-size:10px;color:var(--text3)';
+  leg.innerHTML=`
+    <span style="display:flex;align-items:center;gap:4px">
+      <span style="width:10px;height:4px;background:#378ADD;border-radius:2px;display:inline-block"></span>Actual</span>
+    <span style="display:flex;align-items:center;gap:4px">
+      <span style="width:2px;height:7px;background:var(--gold);opacity:.75;display:inline-block"></span>Target</span>
+    <span><span class="delta dpos" style="padding:1px 4px">+</span> sobre</span>
+    <span><span class="delta dneg" style="padding:1px 4px">−</span> bajo</span>
+  `;
+  el.appendChild(leg);
+}
+
+function upTarget(idx,val){
+  targets[idx].pct=parseFloat(val)||0;
+  const comp=calc(portfolio);
+  renderTargets(comp);
+  renderCharts(comp);
+}
+
+// ─────────────────────────────────────────
+// SAVE SNAPSHOT
+// ─────────────────────────────────────────
+async function saveSnapshot(){
+  const now=new Date();
+  const dateKey=now.toISOString().split('T')[0];
+  const comp=calc(portfolio);
+  const tot=comp.reduce((s,r)=>s+r.value,0);
+  const snap={
+    dateKey,
+    dateLabel:now.toLocaleDateString('es-CO',{weekday:'long',year:'numeric',month:'long',day:'numeric'}),
+    total:tot,
+    portfolio:portfolio.map(r=>({...r})),
+    targets:targets.map(t=>({...t})),
+    notes:document.getElementById('notes').value,
+    analysis:lastAnalysis,
+    savedAt:now.toISOString()
+  };
+  await dbPut(STORE,snap);
+  prevSnap=snap;
+  setStatus('✓ Guardado','var(--green)');
+  await renderHistory();
+}
+
+// ─────────────────────────────────────────
+// HISTORY
+// ─────────────────────────────────────────
+async function renderHistory(){
+  const all=await dbGetAll(STORE);
+  all.sort((a,b)=>b.dateKey.localeCompare(a.dateKey));
+  const grid=document.getElementById('history-grid');
+
+  if(!all.length){
+    grid.innerHTML='<div style="color:var(--text3);font-family:\'DM Mono\',monospace;font-size:12px;padding:8px 0">Aún no hay semanas guardadas.</div>';
+    return;
+  }
+
+  grid.innerHTML='';
+  all.forEach((snap,i)=>{
+    const prev=all[i+1];
+    let dHtml='';
+    if(prev&&prev.total>0){
+      const d=((snap.total-prev.total)/prev.total)*100;
+      const c=d>=0?'var(--green)':'var(--red)';
+      dHtml=`<div class="hcard-delta" style="color:${c}">${d>=0?'+':''}${d.toFixed(2)}% vs ant.</div>`;
+    }
+    const card=document.createElement('div');
+    card.className='hcard'+(i===0?' active':'');
+    card.innerHTML=`
+      <div class="hcard-date">${snap.dateKey}</div>
+      <div class="hcard-total">${fmt(snap.total)}</div>
+      ${dHtml}
+      ${snap.analysis?'<div class="hcard-tag">✦ con análisis</div>':''}
+    `;
+    card.onclick=()=>loadHistSnap(snap);
+    grid.appendChild(card);
+  });
+}
+
+function loadHistSnap(snap){
+  portfolio=snap.portfolio.map(r=>({...r}));
+  if(snap.targets) targets=snap.targets.map(t=>({...t}));
+  document.getElementById('notes').value=snap.notes||'';
+  if(snap.analysis){lastAnalysis=snap.analysis; showAnalysis(snap.analysis,snap.dateKey);}
+  renderTable();
+  updateWeekBadge(snap.dateKey);
+}
+
+async function clearHistory(){
+  if(!confirm('¿Borrar todo el historial guardado? No se puede deshacer.')) return;
+  await dbClearStore(STORE);
+  prevSnap=null;
+  await renderHistory();
+}
+
+// ─────────────────────────────────────────
+// API KEY UI
+// ─────────────────────────────────────────
+function openApiModal(){
+  getApiKey().then(k=>{document.getElementById('inp-apikey').value=k;});
+  document.getElementById('modal-apikey').classList.remove('hidden');
+}
+function closeApiModal(){document.getElementById('modal-apikey').classList.add('hidden');}
+async function saveApiKey(){
+  const k=document.getElementById('inp-apikey').value.trim();
+  if(!k) return;
+  await setApiKey(k);
+  document.getElementById('modal-apikey').classList.add('hidden');
+  document.getElementById('alert-apikey').classList.add('hidden');
+  setStatus('Key guardada ✓','var(--green)');
+}
+async function checkApiKey(){
+  const k=await getApiKey();
+  if(k) document.getElementById('alert-apikey').classList.add('hidden');
+}
+
+// ─────────────────────────────────────────
+// FETCH PRICES — Claude + web_search
+// ─────────────────────────────────────────
+async function fetchPrices(){
+  const apiKey=await getApiKey();
+  if(!apiKey){openApiModal();return;}
+
+  const btn=document.getElementById('btn-prices');
+  btn.innerHTML='<span class="dots"><span></span><span></span><span></span></span> Buscando';
+  btn.disabled=true;
+
+  // Mark all as loading in UI
+  const tickers=portfolio.map(r=>r.ticker.toUpperCase());
+  tickers.forEach(t=>{ priceStatus[t]='loading'; });
+  renderTable();
+
+  // Build ticker list for the prompt
+  // Map crypto tickers to proper search names
+  const tickerMap = {
+    'BTCUSD':'BTC-USD (Bitcoin precio USD)',
+    'ETHUSD':'ETH-USD (Ethereum precio USD)',
+    'XRPUSD':'XRP-USD (XRP precio USD)',
+  };
+  const tickerList = portfolio.map(r=>{
+    const tk=r.ticker.toUpperCase();
+    return tickerMap[tk] || tk;
+  }).join(', ');
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:1200,
+        tools:[{type:'web_search_20250305',name:'web_search'}],
+        system:`Eres un asistente que busca precios actuales de activos financieros. 
+Cuando te pidan precios, búscalos con web_search y devuelve SOLO un objeto JSON válido, sin markdown, sin explicaciones, sin comillas de código.
+El JSON debe tener exactamente este formato:
+{"VOO":605.12,"VXUS":76.80,...}
+Usa el ticker exacto tal como se te pida (no cambies el nombre). Para cripto usa el ticker como BTCUSD, ETHUSD, XRPUSD.
+Si no encuentras un precio, usa null para ese ticker.`,
+        messages:[{
+          role:'user',
+          content:`Busca los precios actuales de cierre (o último precio disponible hoy) para estos activos:
+${tickerList}
+
+Responde ÚNICAMENTE con un JSON. Ejemplo de formato esperado:
+{"VOO":605.12,"VXUS":76.80,"BND":73.90,"IEI":118.60,"IAU":87.20,"IJS":115.50,"BRK.B":481.00,"NVDA":178.50,"KHC":21.95,"FISV":57.10,"NVO":36.70,"BTCUSD":69800.00,"ETHUSD":2120.00,"XRPUSD":1.45}
+
+Sin texto adicional. Solo el JSON.`
+        }]
+      })
+    });
+
+    const data=await res.json();
+    if(data.error) throw new Error(data.error.message||'Error de API');
+
+    // Extract text from response (may include tool_use blocks)
+    let rawText='';
+    if(data.content){
+      for(const block of data.content){
+        if(block.type==='text') rawText+=block.text;
+      }
+    }
+
+    // Parse JSON from response
+    rawText=rawText.trim();
+    // Try to extract JSON object if there's surrounding text
+    const jsonMatch=rawText.match(/\{[\s\S]*\}/);
+    if(!jsonMatch) throw new Error('No se encontró JSON en la respuesta');
+
+    const prices=JSON.parse(jsonMatch[0]);
+
+    // Apply prices to portfolio
+    let updated=0, failed=0;
+    portfolio.forEach(row=>{
+      const tk=row.ticker.toUpperCase();
+      const price=prices[tk];
+      if(price!=null && price>0){
+        row.price=price;
+        priceStatus[tk]='ok';
+        updated++;
+      } else {
+        priceStatus[tk]='error';
+        failed++;
+      }
+    });
+
+    // Update timestamp badge
+    const now=new Date();
+    const timeStr=now.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+    const tsEl=document.getElementById('price-timestamp');
+    tsEl.textContent=`Precios: ${timeStr} · ${updated} ok${failed?` · ${failed} sin datos`:''}`;
+    tsEl.style.display='inline-block';
+    tsEl.style.color=failed>0?'var(--gold)':'var(--green)';
+
+    renderTable();
+    setStatus(`↻ ${updated} precios actualizados`,'var(--green)');
+
+  }catch(err){
+    // Mark all as error
+    tickers.forEach(t=>{ priceStatus[t]='error'; });
+    renderTable();
+    setStatus('Error al obtener precios: '+err.message,'var(--red)');
+    console.error('fetchPrices error:',err);
+  }
+
+  btn.innerHTML='↻ Actualizar precios';
+  btn.disabled=false;
+}
+
+// ─────────────────────────────────────────
+// CLAUDE API — ANÁLISIS SEMANAL
+// ─────────────────────────────────────────
+async function generateAnalysis(){
+  const apiKey=await getApiKey();
+  if(!apiKey){openApiModal();return;}
+
+  const btn=document.getElementById('btn-analyze');
+  btn.innerHTML='<span class="dots"><span></span><span></span><span></span></span> Analizando';
+  btn.disabled=true;
+
+  setAnalysisLoading();
+
+  try{
+    const prompt = await buildPrompt();
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-opus-4-6',
+        max_tokens:1600,
+        system:`Eres un analista de portafolios de inversión para William, un estudiante autodidacta de software en Cali, Colombia. Su portafolio usa una estrategia core-satellite: ETFs de bajo costo como núcleo (VOO, VXUS, BND) y posiciones satélite en acciones individuales, oro y cripto. Es un inversor de largo plazo (10+ años), riesgo moderado-alto, invierte en USD desde Colombia.
+
+Genera análisis semanales estructurados en markdown: técnicos, directos, con el "por qué" detrás de cada señal. Usa tablas cuando muestres comparativas. Sé conciso pero preciso.`,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+
+    const data=await res.json();
+    if(data.error) throw new Error(data.error.message||'Error de API');
+
+    const text=data.content?.[0]?.text||'';
+    lastAnalysis=text;
+    showAnalysis(text, new Date().toISOString().split('T')[0]);
+
+    // Auto-save after successful analysis
+    await saveSnapshot();
+
+  }catch(err){
+    setAnalysisError(err.message);
+  }
+
+  btn.innerHTML='✦ Analizar';
+  btn.disabled=false;
+}
+
+// ─────────────────────────────────────────
+// PROMPT BUILDER  — con historial completo
+// ─────────────────────────────────────────
+
+// Detecta cambios estructurales entre dos snapshots:
+// entradas, salidas y cambios de unidades > 1%
+function detectChanges(snapA, snapB){
+  if(!snapA||!snapB) return [];
+  const changes=[];
+  const pA=snapA.portfolio, pB=snapB.portfolio;
+
+  // Entradas nuevas
+  pB.portfolio&&0; // (unused, guard)
+  pA.forEach(r=>{
+    if(!pB.find(p=>p.ticker===r.ticker))
+      changes.push(`✦ **${r.ticker}** entró al portafolio`);
+  });
+  // Salidas
+  pB.forEach(r=>{
+    if(!pA.find(p=>p.ticker===r.ticker))
+      changes.push(`✦ **${r.ticker}** fue eliminado`);
+  });
+  // Cambios de unidades > 1%
+  pA.forEach(r=>{
+    const old=pB.find(p=>p.ticker===r.ticker);
+    if(old&&Math.abs(r.units-old.units)/old.units>0.01){
+      const d=r.units-old.units;
+      changes.push(`✦ **${r.ticker}** ${d>0?'compra':'venta'}: ${d>0?'+':''}${d.toFixed(4)} units`);
+    }
+  });
+  return changes;
+}
+
+async function buildPrompt(){
+  const comp   = calc(portfolio);
+  const tot    = comp.reduce((s,r)=>s+r.value,0);
+  const now    = new Date();
+  const dateStr= now.toLocaleDateString('es-CO',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const notes  = document.getElementById('notes').value.trim();
+
+  // ── Tabla portafolio actual ──────────────
+  let ptable=`| Ticker | Clase | Precio | Valor USD | % |\n|--------|-------|--------|-----------|---|\n`;
+  comp.forEach(r=>{
+    ptable+=`| \`${r.ticker}\` | ${r.clase} | $${(+r.price).toFixed(2)} | ${fmt(r.value)} | ${r.pct.toFixed(2)}% |\n`;
+  });
+
+  // ── Cargar TODO el historial de DB ───────
+  const allSnaps = await dbGetAll(STORE);
+  allSnaps.sort((a,b)=>b.dateKey.localeCompare(a.dateKey)); // más reciente primero
+  // Excluir el snapshot de hoy si ya existe (evita duplicado)
+  const todayKey = now.toISOString().split('T')[0];
+  const history  = allSnaps.filter(s=>s.dateKey!==todayKey);
+
+  // ── Semana anterior detallada ────────────
+  let prevSection='*(Primera semana registrada — sin historial previo)*';
+  if(history.length>0){
+    const prev=history[0];
+    const pc=calc(prev.portfolio);
+    const pt=pc.reduce((s,r)=>s+r.value,0);
+    const weekDelta=((tot-pt)/pt*100);
+
+    prevSection=`**${prev.dateKey}** | Total: ${fmt(pt)} | Δ semana: **${weekDelta>=0?'+':''}${weekDelta.toFixed(2)}%**\n\n`;
+    prevSection+=`| Ticker | Precio ant. | Valor ant. | % ant. | Δ precio | Δ valor |\n`;
+    prevSection+=`|--------|------------|-----------|--------|----------|--------|\n`;
+    pc.forEach(pr=>{
+      const cur=comp.find(c=>c.ticker===pr.ticker);
+      let dp='—', dv='—';
+      if(cur){
+        const dpct=((+cur.price - +pr.price)/ +pr.price*100);
+        const dvpct=((cur.value-pr.value)/pr.value*100);
+        dp=(dpct>=0?'+':'')+dpct.toFixed(2)+'%';
+        dv=(dvpct>=0?'+':'')+dvpct.toFixed(2)+'%';
+      }
+      prevSection+=`| \`${pr.ticker}\` | $${(+pr.price).toFixed(2)} | ${fmt(pr.value)} | ${pr.pct.toFixed(2)}% | ${dp} | ${dv} |\n`;
+    });
+    comp.filter(c=>!pc.find(p=>p.ticker===c.ticker)).forEach(nr=>{
+      prevSection+=`| \`${nr.ticker}\` | *(nuevo)* | — | — | — | — |\n`;
+    });
+
+    // Notas de la semana anterior (si las hubo)
+    if(prev.notes&&prev.notes.trim()){
+      prevSection+=`\n> **Notas semana anterior:** ${prev.notes.trim()}`;
+    }
+  }
+
+  // ── Historial compacto (últimas 8 semanas) ──
+  let histSection='';
+  if(history.length>1){
+    const MAX_HIST=8;
+    const sliced=history.slice(1, MAX_HIST+1); // omitir la semana anterior (ya detallada arriba)
+    histSection=`\n### Historial compacto (${sliced.length} semanas previas)\n`;
+    histSection+=`| Semana | Total | Δ vs ant. | Cambios estructurales | Notas |\n`;
+    histSection+=`|--------|-------|-----------|----------------------|-------|\n`;
+
+    sliced.forEach((snap,i)=>{
+      const nextSnap=i+1<sliced.length?sliced[i+1]:null;
+      const st=snap.portfolio.reduce((s,r)=>s+(+r.units||0)*(+r.price||0),0);
+      let delt='—';
+      if(nextSnap){
+        const nt=nextSnap.portfolio.reduce((s,r)=>s+(+r.units||0)*(+r.price||0),0);
+        if(nt>0){const d=((st-nt)/nt*100); delt=(d>=0?'+':'')+d.toFixed(1)+'%';}
+      }
+      // Cambios estructurales vs semana siguiente en el historial
+      const changes=nextSnap?detectChanges({portfolio:snap.portfolio},{portfolio:nextSnap.portfolio}):[];
+      const changeStr=changes.length?changes.join(', '):'Sin cambios';
+      const noteStr=snap.notes?snap.notes.slice(0,60).replace(/\n/g,' ')+(snap.notes.length>60?'…':''):'—';
+      histSection+=`| ${snap.dateKey} | ${fmt(st)} | ${delt} | ${changeStr} | ${noteStr} |\n`;
+    });
+
+    // Tendencia de valor total
+    const vals=sliced.map(s=>s.portfolio.reduce((a,r)=>a+(+r.units||0)*(+r.price||0),0));
+    if(vals.length>=3){
+      const trend=vals[0]>vals[vals.length-1]?'📈 tendencia alcista':'📉 tendencia a la baja';
+      histSection+=`\n> **Tendencia ${sliced.length} semanas:** ${trend} | Mín: ${fmt(Math.min(...vals))} | Máx: ${fmt(Math.max(...vals))}`;
+    }
+  }
+
+  // ── Targets ──────────────────────────────
+  const tgtStr=targets.map(t=>`${t.grupo}: **${t.pct}%**`).join(' · ');
+
+  // ── Desviaciones actuales vs targets ─────
+  const gActual=groupPortfolio(comp);
+  let desvTable=`| Grupo | Actual | Target | Desvío |\n|-------|--------|--------|--------|\n`;
+  targets.forEach(t=>{
+    const act=gActual[t.grupo]||0;
+    const dev=act-t.pct;
+    desvTable+=`| ${t.grupo} | ${act.toFixed(1)}% | ${t.pct}% | ${dev>=0?'+':''}${dev.toFixed(1)}% |\n`;
+  });
+
+  return `## Análisis semanal — ${dateStr}
+
+### Portafolio actual
+**Total esta semana:** ${fmt(tot)}
+
+${ptable}
+
+### Comparativa semana anterior
+${prevSection}
+${histSection}
+
+### Targets de asignación
+${tgtStr}
+
+### Desviación actual vs targets
+${desvTable}
+
+### Notas / Contexto de William esta semana
+${notes||'*(Sin notas adicionales esta semana)*'}
+
+---
+
+Tienes acceso al historial completo del portafolio de William. Úsalo para:
+- Detectar **tendencias** (activos que llevan varias semanas subiendo/bajando)
+- Rastrear si **decisiones pasadas** dieron resultado (ej: si hace 3 semanas se sugirió reducir BTC, ¿se hizo? ¿valió la pena?)
+- Identificar **patrones de desviación** repetidos vs targets
+- Dar contexto a las notas históricas de William
+
+Genera el análisis con estas secciones:
+
+## 1. Resumen ejecutivo
+(3 líneas — estado general, evolución reciente, tono de mercado)
+
+## 2. Movimientos de la semana
+(Δ precio y valor por ticker, entradas/salidas vs semana anterior)
+
+## 3. Perspectiva histórica
+(solo si hay ≥2 semanas de historial — tendencias multiSemana, decisiones pasadas y su resultado)
+
+## 4. Desviación vs targets
+(tabla: grupo | actual | target | desvío | señal 🔴🟡🟢 — rojo si |desvío|>5%, amarillo si >2%)
+
+## 5. Señales de acción
+(qué hacer, por qué, monto aproximado — priorizado de más a menos urgente)
+
+## 6. Pregunta estratégica de la semana
+(una reflexión para que William considere, basada en el historial y contexto actual)
+
+Máximo 650 palabras. Usa \`código\` para tickers. Sé directo y técnico.`;
+}
+
+// ─────────────────────────────────────────
+// ANALYSIS BOX STATES
+// ─────────────────────────────────────────
+function setAnalysisLoading(){
+  document.getElementById('analysis-box').innerHTML=`
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
+      height:200px;gap:12px">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text3)">
+        Generando análisis con Claude…
+      </div>
+    </div>`;
+}
+function setAnalysisError(msg){
+  document.getElementById('analysis-box').innerHTML=`
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
+      height:200px;gap:8px">
+      <div style="color:var(--red);font-size:13px">Error al generar análisis</div>
+      <div style="color:var(--text3);font-family:'DM Mono',monospace;font-size:11px;max-width:320px;text-align:center">${msg}</div>
+      <button class="btn btn-ghost btn-sm" onclick="generateAnalysis()" style="margin-top:6px">Reintentar</button>
+    </div>`;
+}
+function showAnalysis(text,dateKey){
+  const box=document.getElementById('analysis-box');
+  box.innerHTML='';
+
+  const hdr=document.createElement('div');
+  hdr.style.cssText='display:flex;align-items:center;justify-content:space-between;'+
+    'margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)';
+  hdr.innerHTML=`
+    <span style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;
+      text-transform:uppercase;color:var(--gold)">✦ Análisis — Claude Opus</span>
+    <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3)">${dateKey||''}</span>
+  `;
+  box.appendChild(hdr);
+
+  const content=document.createElement('div');
+  content.className='ana-content';
+  content.innerHTML=md2html(text);
+  box.appendChild(content);
+}
+
+// ─────────────────────────────────────────
+// MARKDOWN → HTML (simple parser)
+// ─────────────────────────────────────────
+function md2html(md){
+  return md
+    // Escapes
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    // Headings
+    .replace(/^#{3}\s+(.+)$/gm,'<h3>$1</h3>')
+    .replace(/^#{2}\s+(.+)$/gm,'<h2>$1</h2>')
+    .replace(/^#{1}\s+(.+)$/gm,'<h2>$1</h2>')
+    // Horizontal rule
+    .replace(/^---+$/gm,'<hr>')
+    // Bold
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    // Italic
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    // Inline code
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    // Table rows
+    .replace(/^\|(.+)\|$/gm,row=>{
+      const cells=row.split('|').slice(1,-1).map(c=>c.trim());
+      return '<tr>'+cells.map(c=>`<td style="padding:4px 8px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;font-size:12px;color:var(--text)">${c}</td>`).join('')+'</tr>';
+    })
+    // Table separators
+    .replace(/<tr><td[^>]+>[-:\s|]+<\/td><\/tr>\n?/g,'')
+    // Wrap consecutive TRs in table
+    .replace(/(<tr>[\s\S]+?<\/tr>\n?)+/g,m=>`<table style="width:100%;border-collapse:collapse;margin:8px 0">${m}</table>`)
+    // Unordered lists
+    .replace(/^[-*]\s+(.+)$/gm,'<li>$1</li>')
+    // Ordered lists
+    .replace(/^\d+\.\s+(.+)$/gm,'<li>$1</li>')
+    // Wrap consecutive LIs in UL
+    .replace(/(<li>.*?<\/li>\n?)+/g,m=>`<ul>${m}</ul>`)
+    // Blockquote
+    .replace(/^>\s+(.+)$/gm,'<blockquote>$1</blockquote>')
+    // Paragraphs
+    .split(/\n{2,}/)
+    .map(block=>{
+      if(/^<[htubl]/.test(block.trim())) return block;
+      return `<p>${block.replace(/\n/g,'<br>')}</p>`;
+    })
+    .join('\n')
+    .replace(/<p><\/p>/g,'');
+}
+
+// ─────────────────────────────────────────
+// WEEK BADGE
+// ─────────────────────────────────────────
+function updateWeekBadge(dateKey){
+  const d=dateKey?new Date(dateKey+'T12:00:00'):new Date();
+  const w=weekNum(d);
+  document.getElementById('week-badge').textContent=
+    `Sem ${w} · ${d.toLocaleDateString('es-CO',{month:'short',day:'numeric',year:'numeric'})}`;
+}
+
+// ─────────────────────────────────────────
+// STATUS
+// ─────────────────────────────────────────
+let stTimer;
+function setStatus(msg,color){
+  const el=document.getElementById('save-status');
+  el.textContent=msg;
+  el.style.color=color;
+  clearTimeout(stTimer);
+  stTimer=setTimeout(()=>{el.textContent='';},3000);
+}
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+async function init(){
+  await initDB();
+  await checkApiKey();
+
+  // Load latest snapshot as starting point for editing
+  const all=await dbGetAll(STORE);
+  all.sort((a,b)=>b.dateKey.localeCompare(a.dateKey));
+
+  if(all.length>0){
+    const latest=all[0];
+    prevSnap=latest;
+    // Load latest positions so user doesn't re-enter everything
+    portfolio=latest.portfolio.map(r=>({...r}));
+    if(latest.targets) targets=latest.targets.map(t=>({...t}));
+    // Clear notes for the new week
+    document.getElementById('notes').value='';
+  }
+
+  updateWeekBadge();
+  renderTable();
+  await renderHistory();
+}
+
+init();
+</script>
+</body>
+</html>
